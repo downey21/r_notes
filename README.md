@@ -16,3 +16,7 @@ This repository includes practical examples and tips for:
     - Bubble plots and other custom plots
 
 Whether you're a beginner or need a handy reference, this repository is made to help you code efficiently in R.
+
+## Other packages
+
+- [`mclust`](https://cran.r-project.org/web/packages/mclust/index.html)
