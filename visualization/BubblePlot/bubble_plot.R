@@ -12,7 +12,7 @@ suppressPackageStartupMessages({
 
 data <-
     gapminder::gapminder %>%
-    dplyr::filter(year == "2007") %>%
+    dplyr::filter(year == 2007) %>%
     dplyr::select(-year)
 
 # Most basic bubble plot
@@ -54,7 +54,7 @@ d <- data.frame(
 
 ggplot2::ggplot(d, ggplot2::aes(x, forcats::fct_rev(y), fill = value, size = value)) +
     ggplot2::geom_point(shape = 21, stroke = 0) +
-    ggplot2::geom_hline(yintercept = seq(1.5, 3.5, 1), linewidth = 0.2, lty = 2) +
+    ggplot2::geom_hline(yintercept = seq(1.5, 3.5, 1), linewidth = 0.2, linetype = 2) +
     ggplot2::scale_x_discrete(position = "top") +
     ggplot2::scale_radius(range = c(1, 30)) +
     ggplot2::scale_fill_gradient(low = "orange", high = "blue", breaks = c(0, .5, 1), labels = c("Great", "OK", "Bad"), limits = c(0, 1)) +
@@ -64,14 +64,24 @@ ggplot2::ggplot(d, ggplot2::aes(x, forcats::fct_rev(y), fill = value, size = val
         legend.text = element_text(size = 8),
         legend.title = element_text(size = 8)
     ) +
+    # ggplot2 >= 3.5.0: style options of guides go through `theme =`
+    # (label.position / title.position / ticks.colour arguments are soft-deprecated)
     ggplot2::guides(
         size = ggplot2::guide_legend(
-            override.aes = list(fill = NA, color = "black", stroke = .25), 
-            label.position = "bottom",
-            title.position = "right", 
+            override.aes = list(fill = NA, color = "black", stroke = .25),
+            theme = ggplot2::theme(
+                legend.text.position = "bottom",
+                legend.title.position = "right"
+            ),
             order = 1
         ),
-        fill = ggplot2::guide_colorbar(ticks.colour = NA, title.position = "top", order = 2)
+        fill = ggplot2::guide_colorbar(
+            theme = ggplot2::theme(
+                legend.ticks = ggplot2::element_blank(),
+                legend.title.position = "top"
+            ),
+            order = 2
+        )
     ) +
     ggplot2::labs(size = "Area = Time Spent", fill = "Score:", x = NULL, y = NULL)
 
@@ -86,7 +96,7 @@ ggplot2::ggplot(d, ggplot2::aes(x, forcats::fct_rev(y), fill = value, size = val
 #         vjust = 2.8,
 #         size = 3
 #     ) +
-#     geom_hline(yintercept = seq(1.5, length(module_information_for_plot$Module) - 0.5, 1), size = 0.2, lty = 2) +
+#     geom_hline(yintercept = seq(1.5, length(module_information_for_plot$Module) - 0.5, 1), linewidth = 0.2, linetype = 2) +
 #     scale_x_discrete(position = "top") +
 #     scale_radius(
 #         name = "Number of Genes",
@@ -103,8 +113,10 @@ ggplot2::ggplot(d, ggplot2::aes(x, forcats::fct_rev(y), fill = value, size = val
 #             override.aes = list(
 #                 fill = NA, color = "black", stroke = 0.5
 #             ), 
-#             label.position = "bottom",
-#             title.position = "left",
+#             theme = theme(
+#                 legend.text.position = "bottom",
+#                 legend.title.position = "left"
+#             ),
 #             order = 1,
 #             nrow = 1
 #         )

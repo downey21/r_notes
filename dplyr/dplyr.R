@@ -1,7 +1,7 @@
 
 # -*- coding: utf-8 -*-
 
-# dplyr 1.1.4
+# dplyr 1.2.1
 
 rm(list = ls())
 
@@ -248,11 +248,19 @@ starwars %>%
     ) %>%
     dplyr::select(BMI, everything())
 
+# transmute() is superseded (dplyr 1.1.0): use mutate(.keep = "none") instead
 starwars %>%
     dplyr::transmute(
         height_m = height / 100,
         BMI = mass / (height_m^2)
     )
+
+starwars %>%
+    dplyr::mutate(
+        height_m = height / 100,
+        BMI = mass / (height_m^2),
+        .keep = "none"
+    ) # same
 
 starwars2$BMI <- starwars2$mass / (starwars2$bbbbbbbb / 100)^2
 starwars2["BMI"]
@@ -281,7 +289,8 @@ starwars %>%
 starwars %>%
     dplyr::filter(!is.na(height)) %>%
     dplyr::group_by(sex, height_binned = cut(height, 3)) %>%
-    dplyr::summarise(mean_of_height = mean(height, na.rm = TRUE))
+    dplyr::summarise(mean_of_height = mean(height, na.rm = TRUE), .groups = "drop")
+# .groups: "drop_last" (default, peels off the last group), "drop", "keep"
 
 # dplyr::count
 starwars %>% dplyr::count(sex)
@@ -335,13 +344,21 @@ starwars %>%
 starwars %>%
     dplyr::summarise(across(where(is.numeric), \(x) mean(x, na.rm = TRUE)))
 
-# quasiquotation syntax
+# quasiquotation syntax (legacy, still works)
+# Modern alternatives are shown right after each example:
+#   !!sym(var)     -> .data[[var]]
+#   !!!syms(vars)  -> all_of(vars)
+#   !!name :=      -> "{name}" :=
 old_name <- "mass"
 new_name <- "weight"
 
 starwars %>%
     dplyr::rename(!!new_name := !!sym(old_name)) %>%
     select(name, !!sym(new_name))
+
+starwars %>%
+    dplyr::rename("{new_name}" := all_of(old_name)) %>%
+    dplyr::select(name, all_of(new_name)) # same (modern)
 
 target <- c("height", "mass", "kkk")
 
@@ -356,11 +373,18 @@ target <- c("height", "mass")
 starwars %>%
     dplyr::select(!!!syms(target))
 
+starwars %>%
+    dplyr::select(all_of(target)) # same (modern); errors if any column is missing, any_of() doesn't
+
 new_var <- "height_cm"
 
 starwars %>%
     dplyr::mutate(!!new_var := height * 1) %>%
     dplyr::select(name, height, !!sym(new_var))
+
+starwars %>%
+    dplyr::mutate("{new_var}" := height * 1) %>%
+    dplyr::select(name, height, all_of(new_var)) # same (modern)
 
 var <- "mass"
 
@@ -368,7 +392,249 @@ starwars %>%
     dplyr::filter(!!sym(var) > 100) %>%
     dplyr::select(name, !!sym(var))
 
+starwars %>%
+    dplyr::filter(.data[[var]] > 100) %>%
+    dplyr::select(name, all_of(var)) # same (modern)
+
 target <- "eye_color"
 
 starwars %>%
     dplyr::distinct(!!sym(target))
+
+starwars %>%
+    dplyr::distinct(.data[[target]]) # same (modern)
+
+# Embracing {{ }}: pass column names (unquoted) into your own function
+mean_by <- function(data, group_var, value_var) {
+    data %>%
+        dplyr::group_by({{ group_var }}) %>%
+        dplyr::summarise(mean = mean({{ value_var }}, na.rm = TRUE), .groups = "drop")
+}
+mean_by(starwars, sex, height)
+
+# Use a column name for the output, too
+mean_by2 <- function(data, group_var, value_var) {
+    data %>%
+        dplyr::summarise(
+            "mean_{{ value_var }}" := mean({{ value_var }}, na.rm = TRUE),
+            .by = {{ group_var }}
+        )
+}
+mean_by2(starwars, sex, mass)
+
+# =============================================================================
+# Modern dplyr (1.1+ / 1.2)
+# =============================================================================
+
+# Native pipe |> (R >= 4.1) vs magrittr %>%
+# - |> is built into R: no package needed, slightly faster
+# - placeholder: %>% uses `.` (anywhere), |> uses `_` (R >= 4.2, named argument only)
+starwars %>% stats::lm(mass ~ height, data = .)
+starwars |> stats::lm(mass ~ height, data = _) # same
+
+# .by: per-operation grouping (no group_by() / ungroup() needed, result is never grouped)
+starwars %>%
+    dplyr::group_by(sex) %>%
+    dplyr::summarise(mean_height = mean(height, na.rm = TRUE))
+
+starwars |>
+    dplyr::summarise(mean_height = mean(height, na.rm = TRUE), .by = sex) # same (keeps original order of groups)
+
+starwars |>
+    dplyr::summarise(n = dplyr::n(), .by = c(sex, gender))
+
+starwars |>
+    dplyr::mutate(height_rank = dplyr::min_rank(dplyr::desc(height)), .by = species) |>
+    dplyr::select(name, species, height, height_rank)
+
+starwars |>
+    dplyr::slice_max(height, n = 1, by = sex) |>
+    dplyr::select(name, sex, height)
+
+# filter_out() (1.2.0): specify rows to DROP
+# filter() drops NA rows silently, filter_out() keeps them
+starwars |> dplyr::filter(mass < 1000) |> nrow() # NA mass rows are dropped too
+starwars |> dplyr::filter_out(mass >= 1000) |> nrow() # NA mass rows are kept
+starwars |> dplyr::filter(mass < 1000 | is.na(mass)) |> nrow() # same as filter_out()
+
+# when_any() / when_all() (1.2.0): comma-separated conditions combined with | / &
+starwars |>
+    dplyr::filter(dplyr::when_any(
+        species == "Droid",
+        height > 220,
+        mass > 130
+    )) |>
+    dplyr::select(name, species, height, mass)
+
+starwars |>
+    dplyr::filter((species == "Droid") | (height > 220) | (mass > 130)) |>
+    dplyr::select(name, species, height, mass) # same
+
+starwars |>
+    dplyr::filter_out(dplyr::when_all(sex == "male", height > 180)) |>
+    nrow()
+
+# case_when(): new vector from logical conditions
+starwars |>
+    dplyr::mutate(
+        size = dplyr::case_when(
+            height < 100 ~ "small",
+            height < 180 ~ "medium",
+            height >= 180 ~ "large",
+            .default = "unknown" # instead of TRUE ~ "unknown"
+        )
+    ) |>
+    dplyr::count(size)
+
+# .unmatched = "error": error if a row matches no condition (safer than .default)
+try(
+    starwars |>
+        dplyr::mutate(size = dplyr::case_when(height < 100 ~ "small", height >= 100 ~ "large", .unmatched = "error"))
+) # error: NA height doesn't match
+
+# replace_when() (1.2.0): update SOME values of an existing vector by condition
+starwars |>
+    dplyr::mutate(height = dplyr::replace_when(height, name == "Yoda" ~ 70, is.na(height) ~ 0)) |>
+    dplyr::select(name, height)
+
+# recode_values() (1.2.0): map ALL old values to new values (replaces case_match() / recode())
+starwars |>
+    dplyr::mutate(
+        eye = dplyr::recode_values(
+            eye_color,
+            "blue" ~ "B",
+            "brown" ~ "Br",
+            c("yellow", "orange") ~ "warm",
+            default = "other"
+        )
+    ) |>
+    dplyr::count(eye)
+
+# with a lookup table
+lookup <- tibble::tribble(
+    ~from,       ~to,
+    "masculine", "M",
+    "feminine",  "F"
+)
+starwars |>
+    dplyr::mutate(gender2 = dplyr::recode_values(gender, from = lookup$from, to = lookup$to)) |>
+    dplyr::count(gender, gender2)
+
+# replace_values() (1.2.0): map SOME values, keep the rest as they are
+starwars |>
+    dplyr::mutate(hair_color = dplyr::replace_values(hair_color, "none" ~ NA, "brown, grey" ~ "brown")) |>
+    dplyr::count(hair_color)
+
+# if_any() / if_all(): across() for filter()
+starwars |>
+    dplyr::filter(dplyr::if_any(c(height, mass), is.na)) |>
+    dplyr::select(name, height, mass)
+
+starwars |>
+    dplyr::filter(dplyr::if_all(where(is.numeric), \(x) !is.na(x))) |>
+    nrow()
+
+# across(.names =): control output column names
+starwars |>
+    dplyr::summarise(
+        dplyr::across(c(height, mass), list(mean = \(x) mean(x, na.rm = TRUE), sd = \(x) sd(x, na.rm = TRUE)), .names = "{.col}_{.fn}"),
+        .by = sex
+    )
+
+# pick(): select columns inside a data-masking verb (returns a tibble)
+starwars |>
+    dplyr::mutate(n_missing = rowSums(is.na(dplyr::pick(height, mass, birth_year)))) |>
+    dplyr::select(name, height, mass, birth_year, n_missing)
+
+# reframe(): like summarise(), but can return any number of rows per group
+starwars |>
+    dplyr::reframe(
+        prob = c(0.25, 0.5, 0.75),
+        height = stats::quantile(height, prob, na.rm = TRUE),
+        .by = sex
+    )
+
+# mutate(.before / .after / .keep)
+starwars |>
+    dplyr::mutate(height_m = height / 100, .after = height)
+
+starwars |>
+    dplyr::mutate(height_m = height / 100, .keep = "used") # only columns used + new ones
+
+starwars |>
+    dplyr::mutate(height_m = height / 100, .keep = "unused") # drop height
+
+# consecutive_id(): id that increments every time the value changes (run-length groups)
+tibble::tibble(x = c("a", "a", "b", "b", "a", "c")) |>
+    dplyr::mutate(run = dplyr::consecutive_id(x))
+
+# =============================================================================
+# Joins with join_by()
+# =============================================================================
+band_members
+band_instruments
+
+band_members |> dplyr::left_join(band_instruments, by = dplyr::join_by(name))
+band_members |> dplyr::inner_join(band_instruments, by = dplyr::join_by(name))
+band_members |> dplyr::full_join(band_instruments, by = dplyr::join_by(name))
+band_members |> dplyr::anti_join(band_instruments, by = dplyr::join_by(name)) # in x but not in y
+band_members |> dplyr::semi_join(band_instruments, by = dplyr::join_by(name)) # in x and in y (x columns only)
+
+# different key names
+band_instruments2
+band_members |> dplyr::left_join(band_instruments2, by = dplyr::join_by(name == artist))
+band_members |> dplyr::left_join(band_instruments2, by = c("name" = "artist")) # same (old style)
+
+# safety checks
+band_members |>
+    dplyr::left_join(band_instruments, by = dplyr::join_by(name), relationship = "one-to-one")
+
+try(
+    band_members |>
+        dplyr::inner_join(band_instruments, by = dplyr::join_by(name), unmatched = "error")
+) # error: some rows of x have no match
+
+# inequality / rolling joins
+sales <- tibble::tibble(
+    id = c(1, 1, 2),
+    sale_date = as.Date(c("2024-01-05", "2024-03-10", "2024-02-01"))
+)
+promos <- tibble::tibble(
+    id = c(1, 1, 2),
+    promo_date = as.Date(c("2024-01-01", "2024-03-01", "2024-01-20")),
+    promo = c("NewYear", "Spring", "Winter")
+)
+
+# all promos that started before the sale
+sales |>
+    dplyr::left_join(promos, by = dplyr::join_by(id, sale_date >= promo_date))
+
+# only the most recent promo before the sale
+sales |>
+    dplyr::left_join(promos, by = dplyr::join_by(id, closest(sale_date >= promo_date)))
+
+# =============================================================================
+# tidyr: pivot_longer() / pivot_wider()
+# =============================================================================
+billboard
+
+billboard_long <-
+    billboard |>
+    tidyr::pivot_longer(
+        cols = starts_with("wk"),
+        names_to = "week",
+        names_prefix = "wk",
+        names_transform = list(week = as.integer),
+        values_to = "rank",
+        values_drop_na = TRUE
+    )
+billboard_long
+
+billboard_long |>
+    dplyr::filter(week <= 3) |>
+    tidyr::pivot_wider(
+        id_cols = c(artist, track),
+        names_from = week,
+        names_prefix = "week_",
+        values_from = rank
+    )

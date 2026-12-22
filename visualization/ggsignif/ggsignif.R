@@ -1,6 +1,8 @@
 
 # -*- coding: utf-8 -*-
 
+# ggsignif 0.6.4
+
 rm(list = ls())
 
 suppressPackageStartupMessages({

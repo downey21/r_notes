@@ -3,7 +3,9 @@
 
 rm(list = ls())
 
-library(igraph)
+suppressPackageStartupMessages({
+    library(igraph) # igraph 2.x; also re-exports %>%
+})
 
 # empty graph
 g <- igraph::make_empty_graph()
@@ -25,6 +27,7 @@ g <- igraph::make_graph("Zachary")
 g
 
 igraph::plot.igraph(g)
+plot(g) # same
 
 # add / delete
 g
@@ -48,7 +51,7 @@ g
 edge_id_to_delete <- igraph::get_edge_ids(g, c(1, 34))
 edge_id_to_delete
 
-g <- delete_edges(g, edge_id_to_delete)
+g <- igraph::delete_edges(g, edge_id_to_delete)
 g
 
 g <-
@@ -58,7 +61,7 @@ g <-
 igraph::plot.igraph(g)
 
 g <- igraph::make_ring(5)
-g <- igraph::delete_edges(g, igraph::get.edge.ids(g, c(1, 5, 4, 5)))
+g <- igraph::delete_edges(g, igraph::get_edge_ids(g, c(1, 5, 4, 5)))
 igraph::plot.igraph(g)
 
 # node / edge attribute
@@ -78,8 +81,8 @@ V(g)$gender <- c("f", "m", "f", "m", "m", "f", "m")
 E(g)$is_formal <- c(FALSE, FALSE, TRUE, TRUE, TRUE, FALSE, TRUE, FALSE, FALSE)
 summary(g)
 
-igraph::vertex.attributes(g)
-igraph::vertex.attributes(g, "Alice")
+igraph::vertex_attr(g)
+igraph::vertex_attr(g, "Alice")
 
 igraph::vertex_attr(g)
 igraph::vertex_attr(g, "age")
@@ -94,7 +97,7 @@ E(g)[.from("Boris")]
 E(g)[.to(2)]
 E(g)[.to("Boris")]
 igraph::as_adj_edge_list(g)$Boris
-igraph::get.adjlist(g)$Boris
+igraph::as_adj_list(g)$Boris
 igraph::as_edgelist(g) # undirected 일 경우 한쪽만 나옴
 igraph::as_data_frame(g) # undirected 일 경우 한쪽만 나옴
 
@@ -139,7 +142,7 @@ igraph::graph_attr(g, "date")
 # find index
 match(c("Ibrahim"), V(g)$name)
 
-igraph::get.edge.ids(g, c("Alice", "Himari"))
+igraph::get_edge_ids(g, c("Alice", "Himari"))
 
 # degree
 igraph::degree(g)
@@ -184,7 +187,62 @@ igraph::plot.igraph(g2)
 # igraph::write_graph(graph, file, format = c("edgelist"))
 
 igraph::as_edgelist(g)
-igraph::get.data.frame(g)
+igraph::as_data_frame(g)
 
-igraph::get.adjedgelist(g)
-igraph::get.adjlist(g)
+igraph::as_adj_edge_list(g)
+igraph::as_adj_list(g)
+
+# =============================================================================
+# Common workflow: data.frame -> graph -> analysis
+# =============================================================================
+
+edges_df <- data.frame(
+    from = c("A", "A", "B", "C", "D", "E", "F", "F", "G"),
+    to = c("B", "C", "C", "D", "E", "F", "G", "H", "H"),
+    weight = c(1, 2, 1, 3, 1, 2, 1, 1, 2)
+)
+nodes_df <- data.frame(
+    name = LETTERS[1:9], # first column must match from/to
+    group = c("x", "x", "x", "y", "y", "z", "z", "z", "w")
+)
+
+# extra columns become edge / vertex attributes; "I" has no edges but is kept
+g <- igraph::graph_from_data_frame(edges_df, directed = FALSE, vertices = nodes_df)
+g
+igraph::as_data_frame(g, what = "edges")
+igraph::as_data_frame(g, what = "vertices")
+
+# connected components
+comp <- igraph::components(g)
+comp$no         # number of components
+comp$membership # component of each vertex
+comp$csize
+
+# centrality
+igraph::degree(g)
+igraph::strength(g)  # weighted degree (uses E(g)$weight)
+igraph::betweenness(g)
+igraph::closeness(g)
+
+# shortest path
+igraph::distances(g, v = "A", to = "H")
+igraph::shortest_paths(g, from = "A", to = "H")$vpath
+
+# community detection
+set.seed(123)
+comm <- igraph::cluster_louvain(g)
+igraph::membership(comm)
+igraph::modularity(comm)
+
+set.seed(123)
+igraph::plot.igraph(
+    g,
+    layout = igraph::layout_with_fr(g),
+    vertex.color = igraph::membership(comm),
+    vertex.size = 10 + 3 * igraph::degree(g),
+    edge.width = E(g)$weight
+)
+
+# or draw the communities as shaded areas
+set.seed(123)
+plot(comm, g)
