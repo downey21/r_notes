@@ -139,13 +139,13 @@ billboard %>% select(starts_with("wk"))
 billboard %>% select(num_range("wk", seq(1, 5, by = 2)))
 
 # Select columns with variable (any_of is useful)
-target <- c("height", "mass", "kkk")
+target_any <- c("height", "mass", "kkk")
 
 # starwars %>%
-#     dplyr::select(target) # warning
+#     dplyr::select(target_any) # warning
 
 starwars %>%
-    dplyr::select(any_of(target)) # no warning
+    dplyr::select(any_of(target_any)) # no warning
 
 # Select with where
 starwars %>%
@@ -262,6 +262,8 @@ starwars %>%
         .keep = "none"
     ) # same
 
+# recreate starwars2 so that this part runs on its own
+starwars2 <- starwars %>% dplyr::rename(aaaaaaaa = name, bbbbbbbb = height)
 starwars2$BMI <- starwars2$mass / (starwars2$bbbbbbbb / 100)^2
 starwars2["BMI"]
 
@@ -360,21 +362,21 @@ starwars %>%
     dplyr::rename("{new_name}" := all_of(old_name)) %>%
     dplyr::select(name, all_of(new_name)) # same (modern)
 
-target <- c("height", "mass", "kkk")
+target_any <- c("height", "mass", "kkk")
 
 starwars %>%
-    dplyr::select(any_of(target)) # no warning
+    dplyr::select(any_of(target_any)) # no warning
 
 # starwars %>%
-#     dplyr::select(!!!syms(target)) # error
+#     dplyr::select(!!!syms(target_any)) # error
 
-target <- c("height", "mass")
-
-starwars %>%
-    dplyr::select(!!!syms(target))
+target_cols <- c("height", "mass")
 
 starwars %>%
-    dplyr::select(all_of(target)) # same (modern); errors if any column is missing, any_of() doesn't
+    dplyr::select(!!!syms(target_cols))
+
+starwars %>%
+    dplyr::select(all_of(target_cols)) # same (modern); errors if any column is missing, any_of() doesn't
 
 new_var <- "height_cm"
 
@@ -396,13 +398,13 @@ starwars %>%
     dplyr::filter(.data[[var]] > 100) %>%
     dplyr::select(name, all_of(var)) # same (modern)
 
-target <- "eye_color"
+target_col <- "eye_color"
 
 starwars %>%
-    dplyr::distinct(!!sym(target))
+    dplyr::distinct(!!sym(target_col))
 
 starwars %>%
-    dplyr::distinct(.data[[target]]) # same (modern)
+    dplyr::distinct(.data[[target_col]]) # same (modern)
 
 # Embracing {{ }}: pass column names (unquoted) into your own function
 mean_by <- function(data, group_var, value_var) {
