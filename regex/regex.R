@@ -3,6 +3,7 @@
 
 # Regular expressions in R: base R and stringr 1.6.0
 
+# %% setup
 rm(list = ls())
 
 suppressPackageStartupMessages({
@@ -15,14 +16,12 @@ utils::packageVersion("stringr")
 
 x <- c("apple123", "banana", "cherry7", NA)
 
-# ---- Engines ----
-
+# Engines
 # base R: TRE (extended regex) by default, PCRE with perl = TRUE
 # stringr: ICU
 # fixed = TRUE / stringr::fixed(): no regex, literal matching
 
-# ---- Escaping ----
-
+# %% Escaping
 # a backslash must be escaped in an R string: regex \d is written "\\d"
 "\\d"
 writeLines("\\d") # what the regex engine sees
@@ -41,8 +40,7 @@ stringr::str_detect(files, stringr::fixed(".csv")) # same
 # escape a string which comes from a variable
 stringr::str_escape("IL-2 (human)")
 
-# ---- Detect ----
-
+# %% Detect
 grepl("\\d", x) # NA -> FALSE
 stringr::str_detect(x, "\\d") # NA -> NA
 
@@ -57,8 +55,7 @@ stringr::str_count(x, "a")
 startsWith("banana", "ba") # no regex
 endsWith("banana", "na")
 
-# ---- Character classes ----
-
+# %% Character classes
 s <- "Tel: 010-1234-5678, Name_1\tEnd"
 
 stringr::str_extract_all(s, "\\d+")[[1]] # digit, \\D: not digit
@@ -75,8 +72,7 @@ gsub("[[:space:]]+", " ", "a   b \t c")
 # Korean
 stringr::str_extract_all("R 정규 표현식 regex", "[가-힣]+")[[1]]
 
-# ---- Anchors and boundaries ----
-
+# %% Anchors and boundaries
 genes <- c("CD4", "CD40", "CD8A", "SCD4", "MT-CO1", "MTOR")
 
 grepl("CD4", genes)
@@ -86,8 +82,7 @@ grep("^MT-", genes, value = TRUE) # mitochondrial genes, not MTOR
 
 gsub("\\bcat\\b", "dog", "cat concat cat") # \\b: word boundary
 
-# ---- Quantifiers ----
-
+# %% Quantifiers
 y <- c("ac", "abc", "abbc", "abbbc")
 
 grep("ab?c", y, value = TRUE) # 0 or 1
@@ -103,8 +98,7 @@ stringr::str_extract(html, "<.+>") # greedy: as long as possible
 stringr::str_extract(html, "<.+?>") # lazy: as short as possible
 stringr::str_extract(html, "<[^>]+>") # same
 
-# ---- Alternation, groups and backreferences ----
-
+# %% Alternation, groups and backreferences
 grepl("^(CD4|CD8A)$", genes)
 grepl("^CD4|CD8A$", genes) # different: (^CD4) or (CD8A$)
 
@@ -117,8 +111,7 @@ grep("(.)\\1", c("apple", "banana", "cherry"), value = TRUE) # repeated letter
 # (?:...): group without capturing
 stringr::str_match("sample_12", "(?:sample|ctrl)_(\\d+)")
 
-# ---- Extract ----
-
+# %% Extract
 z <- c("a1b22", "c333", "none")
 
 stringr::str_extract(z, "\\d+") # first match, NA if there is no match
@@ -138,8 +131,7 @@ stringr::str_extract(dates, "(\\d{4})-(\\d{2})", group = 2) # one group only
 # position
 stringr::str_locate(z, "\\d+")
 
-# ---- Replace, remove and split ----
-
+# %% Replace, remove and split
 sub("a", "A", "banana") # first match
 stringr::str_replace("banana", "a", "A") # same
 
@@ -169,8 +161,7 @@ stringr::str_split_1("a, b;c", "[,;]\\s*") # same
 strsplit("a.b.c", ".")[[1]] # caution: . is any character
 strsplit("a.b.c", ".", fixed = TRUE)[[1]]
 
-# ---- Lookaround ----
-
+# %% Lookaround
 # match a position without including it in the result
 # base R requires perl = TRUE
 price <- "apple $30, pear 40kg"
@@ -182,8 +173,7 @@ regmatches(price, regexpr("\\d+(?=kg)", price, perl = TRUE)) # same
 grep("^MT(?!-)", genes, value = TRUE, perl = TRUE) # negative lookahead: MT not followed by -
 stringr::str_subset(genes, "(?<!S)CD4") # negative lookbehind: CD4 not after S
 
-# ---- Flags ----
-
+# %% Flags
 grepl("cd4", genes, ignore.case = TRUE)
 stringr::str_detect(genes, stringr::regex("cd4", ignore_case = TRUE)) # same
 stringr::str_detect(genes, "(?i)cd4") # same
@@ -205,8 +195,7 @@ phone <- stringr::regex("
 ", comments = TRUE)
 stringr::str_match("010-1234-5678", phone)
 
-# ---- With data frames ----
-
+# %% With data frames
 df <- tibble::tibble(
     sample = c("P01_CD4_day0", "P01_CD8_day7", "P02_CD4_day14"),
     IL2_mean = 1:3,
@@ -236,8 +225,7 @@ df %>%
 list.files(pattern = "\\.R$", recursive = TRUE)
 utils::glob2rx("*.csv") # glob to regex
 
-# ---- Common patterns ----
-
+# %% Common patterns
 # simple versions, not strict validation
 grepl("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$", c("user@example.com", "user@com"), perl = TRUE) # email
 grepl("^[+-]?\\d+(\\.\\d+)?$", c("10", "-3.14", "1.", "abc")) # number

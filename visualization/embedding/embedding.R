@@ -4,6 +4,7 @@
 # Dimensionality reduction / embedding: PCA, t-SNE, UMAP
 # stats (prcomp), Rtsne, umap, uwot
 
+# %% setup
 rm(list = ls())
 
 suppressPackageStartupMessages({
@@ -29,6 +30,7 @@ ggplot2::update_theme(
     axis.text.y = element_text(size = 12)
 )
 
+# %% data
 iris_numeric <-
     iris %>%
     dplyr::select(!Species)
@@ -48,12 +50,9 @@ to_df <- function(m, label = iris_label) {
         dplyr::mutate(Label = label)
 }
 
-# =============================================================================
-# PCA (stats::prcomp)
-# =============================================================================
+# %% PCA (stats::prcomp)
 # Linear, deterministic. Axes are interpretable (linear combination of variables).
 # Global distances are preserved -> good first look, and good pre-processing for t-SNE/UMAP.
-
 result_pca <- stats::prcomp(iris_numeric, center = TRUE, scale. = TRUE) # same as prcomp(iris_scaled)
 result_pca
 summary(result_pca) # proportion of variance explained
@@ -62,6 +61,7 @@ result_pca$x |> head()        # scores (samples in PC space)
 result_pca$rotation           # loadings (variables -> PCs)
 result_pca$sdev^2             # eigenvalues
 
+# %% PCA: scree plot
 # Scree plot: variance explained by each PC
 var_explained <-
     tibble::tibble(
@@ -78,6 +78,7 @@ ggplot2::ggplot(var_explained, ggplot2::aes(x = PC, y = prop)) +
     ggplot2::scale_y_continuous(labels = scales::label_percent()) +
     ggplot2::labs(x = NULL, y = "Variance explained", title = "Scree plot")
 
+# %% PCA: PC1 vs PC2
 # PC1 vs PC2 (put variance explained in the axis labels)
 pc_lab <- sprintf("PC%d (%.1f%%)", 1:2, 100 * var_explained$prop[1:2])
 
@@ -87,6 +88,7 @@ result_pca$x[, 1:2] %>%
     ggplot2::geom_point(ggplot2::aes(color = Label)) +
     ggplot2::labs(x = pc_lab[1], y = pc_lab[2], title = "PCA")
 
+# %% PCA: biplot
 # Biplot: scores + loading arrows
 loadings <-
     result_pca$rotation[, 1:2] |>
@@ -114,18 +116,16 @@ result_pca$x[, 1:2] %>%
 # base R alternative
 # stats::biplot(result_pca)
 
+# %% PCA: project new data
 # Project new data onto the same PCs
 predict(result_pca, newdata = iris_numeric[1:5, ])
 
-# =============================================================================
-# t-SNE (Rtsne)
-# =============================================================================
+# %% t-SNE (Rtsne)
 # Non-linear, stochastic -> set.seed() for reproducibility.
 # Preserves local neighbourhoods only: distances between clusters and cluster sizes
 # are NOT meaningful. perplexity ~ effective number of neighbours (must be < (n - 1) / 3).
 # By default Rtsne() runs PCA first (pca = TRUE, initial_dims = 50).
 # iris has a duplicated row -> Rtsne errors unless check_duplicates = FALSE (or remove duplicates).
-
 set.seed(123)
 result_tsne <-
     Rtsne::Rtsne(
@@ -142,6 +142,7 @@ result_tsne$Y %>%
     ggplot2::geom_point(ggplot2::aes(color = Label)) +
     ggplot2::labs(x = "tSNE1", y = "tSNE2", title = "t-SNE")
 
+# %% t-SNE: effect of perplexity
 # Effect of perplexity
 perplexities <- c(5, 15, 30, 45)
 
@@ -159,12 +160,9 @@ ggplot2::ggplot(tsne_by_perplexity, ggplot2::aes(x = V1, y = V2, color = Label))
     ggplot2::facet_wrap(ggplot2::vars(perplexity), scales = "free", labeller = ggplot2::label_both) +
     ggplot2::labs(x = "tSNE1", y = "tSNE2")
 
-# =============================================================================
-# UMAP (umap package)
-# =============================================================================
+# %% UMAP (umap package)
 # Non-linear like t-SNE, but usually faster and keeps more global structure.
 # Main parameters: n_neighbors (local vs global), min_dist (how tightly points are packed).
-
 result_umap <-
     umap::umap(
         iris_numeric,
@@ -178,6 +176,7 @@ result_umap$layout %>%
     ggplot2::ggplot(., aes(x = V1, y = V2)) +
     geom_point(aes(color = Label))
 
+# %% UMAP (umap): project new data
 # Once we have a umap object describing a projection of a dataset into a low-dimensional layout,
 # we can project other data onto the same manifold.
 predict(result_umap, iris_numeric)
@@ -189,6 +188,7 @@ predict(result_umap, iris_numeric) %>%
     ggplot2::ggplot(., aes(x = V1, y = V2)) +
     geom_point(aes(color = Label))
 
+# %% UMAP (umap): custom configuration
 # Custom configuration
 custom_config <- umap::umap.defaults
 custom_config$n_neighbors <- 30
@@ -199,10 +199,7 @@ umap::umap(iris_numeric, config = custom_config)$layout %>%
     ggplot2::ggplot(ggplot2::aes(x = V1, y = V2)) +
     ggplot2::geom_point(ggplot2::aes(color = Label))
 
-# =============================================================================
-# UMAP (uwot package) - faster, widely used (e.g. Seurat::RunUMAP uses uwot)
-# =============================================================================
-
+# %% UMAP (uwot package) - faster, widely used (e.g. Seurat::RunUMAP uses uwot)
 set.seed(123)
 result_uwot <-
     uwot::umap(
@@ -219,6 +216,7 @@ result_uwot$embedding %>%
     ggplot2::geom_point(ggplot2::aes(color = Label)) +
     ggplot2::labs(x = "UMAP1", y = "UMAP2", title = "UMAP (uwot)")
 
+# %% UMAP (uwot): project new data
 # Project new data onto the same embedding
 # (new data must be scaled with the SAME center/scale as the training data)
 new_data <-
@@ -229,6 +227,7 @@ new_data <-
     )
 uwot::umap_transform(new_data, result_uwot)
 
+# %% UMAP (uwot): effect of n_neighbors / min_dist
 # Effect of n_neighbors / min_dist
 uwot_grid <-
     tidyr::expand_grid(n_neighbors = c(5, 15, 50), min_dist = c(0.01, 0.5))
@@ -256,12 +255,9 @@ ggplot2::ggplot(uwot_by_param, ggplot2::aes(x = V1, y = V2, color = Label)) +
     ) +
     ggplot2::labs(x = "UMAP1", y = "UMAP2")
 
-# =============================================================================
-# Compare PCA / t-SNE / UMAP side by side
-# =============================================================================
+# %% Compare PCA / t-SNE / UMAP side by side
 # Typical high-dimensional workflow (e.g. scRNA-seq):
 #   scale -> PCA -> keep top PCs (e.g. 10~50) -> t-SNE / UMAP on those PCs
-
 embeddings <-
     dplyr::bind_rows(
         result_pca$x[, 1:2] |> to_df() |> dplyr::mutate(method = "PCA"),

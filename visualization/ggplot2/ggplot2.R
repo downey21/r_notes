@@ -3,6 +3,7 @@
 
 # ggplot2 4.0.5
 
+# %% setup
 rm(list = ls())
 
 suppressPackageStartupMessages({
@@ -12,6 +13,7 @@ suppressPackageStartupMessages({
 
 utils::packageVersion("ggplot2")
 
+# %% mean and standard deviation by group
 # Generate some sample data, then compute mean and standard deviation
 # in each group
 df <- data.frame(
@@ -61,7 +63,7 @@ ggplot2::ggplot(df, ggplot2::aes(x = gp, y = y)) +
     ggplot2::geom_point() +
     ggplot2::geom_point(data = ds, ggplot2::aes(x = gp, y = mean), color = "red", size = 3)
 
-# aes
+# %% aes
 ggplot2::ggplot() +
     ggplot2::geom_point(data = df, ggplot2::aes(x = gp, y = y)) +
     ggplot2::geom_point(data = ds, ggplot2::aes(x = gp, y = mean), color = "blue", size = 3) +
@@ -72,7 +74,7 @@ ggplot2::ggplot() +
         width = 0.4
     )
 
-# object
+# %% object
 base <-
     ggplot2::ggplot(mpg, ggplot2::aes(x = displ, y = hwy)) +
     ggplot2::geom_point()
@@ -95,7 +97,7 @@ base + ggplot2::geom_smooth(se = TRUE, span = 0.3) +
 # instead loess, we can plot linear regression function
 base + ggplot2::geom_smooth(method = "lm", se = FALSE)
 
-# boxplot and jitter plot
+# %% boxplot and jitter plot
 ggplot2::ggplot(mpg, ggplot2::aes(x = class, y = hwy)) +
     ggplot2::geom_boxplot()
 
@@ -112,7 +114,7 @@ ggplot2::ggplot(mpg, ggplot2::aes(x = class, y = hwy)) +
 ggplot2::ggplot(mpg, ggplot2::aes(x = class, y = hwy)) +
     ggplot2::geom_boxplot(ggplot2::aes(color = drv)) # drv: f = front-wheel drive, r = rear wheel drive, 4 = 4wd
 
-# density plot
+# %% density plot
 # adjust is smoothing parameter
 ggplot2::ggplot(diamonds, ggplot2::aes(x = carat)) +
     ggplot2::geom_density()
@@ -140,7 +142,7 @@ ggplot2::ggplot(diamonds, ggplot2::aes(depth, color = cut, fill = cut)) +
     ggplot2::geom_density(alpha = 0.2) +
     ggplot2::xlim(55, 70)
 
-# text(label), annotate
+# %% text(label), annotate
 df <- data.frame(
     x = c(1, 1, 2, 2, 1.5),
     y = c(1, 2, 1, 2, 1.5),
@@ -162,7 +164,7 @@ ggplot2::ggplot(df, ggplot2::aes(x = x, y = y)) +
     ggplot2::geom_text(ggplot2::aes(label = text), vjust = 1, hjust = 0.5) +
     ggplot2::annotate("text", x = 3, y = 1.5, label = "Some text",  vjust = 1, hjust = 1)
 
-# rug plot
+# %% rug plot
 ggplot2::ggplot(mtcars, ggplot2::aes(x = wt, y = mpg)) +
     ggplot2::geom_point()
 
@@ -174,7 +176,7 @@ ggplot2::ggplot(mtcars, ggplot2::aes(x = wt, y = mpg)) +
     ggplot2::geom_point() +
     ggplot2::geom_rug(sides = "b")
 
-# vline, hline, abline
+# %% vline, hline, abline
 ggplot2::ggplot(mtcars, ggplot2::aes(x = wt, y = mpg)) +
     ggplot2::geom_point()
 
@@ -197,7 +199,7 @@ ggplot2::ggplot(mtcars, ggplot2::aes(x = wt, y = mpg)) +
     ggplot2::geom_point() +
     ggplot2::geom_smooth(method = "lm", se = FALSE)
 
-# facet_grid
+# %% facet_grid
 ggplot2::ggplot(mpg, ggplot2::aes(x = displ, y = cty)) +
     ggplot2::geom_point() +
     ggplot2::facet_grid(rows = vars(drv))
@@ -230,7 +232,7 @@ ggplot2::ggplot(mpg, ggplot2::aes(x = displ, y = cty, color = factor(cyl))) +
     ggplot2::geom_point() +
     ggplot2::facet_grid(rows = vars(drv), cols = vars(cyl), scales = "free_y")
 
-# label
+# %% facet_grid: label
 ggplot2::ggplot(mtcars, ggplot2::aes(x = mpg, y = wt, color = factor(cyl))) +
     ggplot2::geom_point() +
     ggplot2::facet_grid(
@@ -287,7 +289,7 @@ ggplot2::ggplot(msleep, ggplot2::aes(x = sleep_total, y = awake)) +
         labeller = ggplot2::labeller(.default = label_value, vore = capitalize)
     )
 
-# label_wrap_gen(): wrap long strip labels
+# %% label_wrap_gen(): wrap long strip labels
 mpg_long_label <- mpg %>%
     dplyr::mutate(class = paste("vehicle class:", class))
 
@@ -295,7 +297,7 @@ ggplot2::ggplot(mpg_long_label, ggplot2::aes(x = displ, y = cty)) +
     ggplot2::geom_point() +
     ggplot2::facet_wrap(vars(class), labeller = ggplot2::label_wrap_gen(width = 10))
 
-# facet_wrap
+# %% facet_wrap
 ggplot2::ggplot(mpg, ggplot2::aes(x = displ, y = cty)) +
     ggplot2::geom_point() +
     ggplot2::facet_wrap(vars(drv))
@@ -304,14 +306,14 @@ ggplot2::ggplot(mpg, ggplot2::aes(x = displ, y = cty)) +
     ggplot2::geom_point() +
     ggplot2::facet_wrap(vars(drv), ncol = 2)
 
-# title
+# %% title
 ggplot2::ggplot(mpg, ggplot2::aes(x = displ, y = cty)) +
     ggplot2::geom_point() +
     ggplot2::xlab("xxxxx") +
     ggplot2::ylab("yyyyy") +
     ggplot2::ggtitle("ttttt")
 
-# Examples
+# %% Examples
 # with %>%, the `.` can be omitted: mpg %>% ggplot2::ggplot(ggplot2::aes(...))
 mpg %>%
     ggplot2::ggplot(., ggplot2::aes(x = displ, y = hwy)) +
@@ -340,6 +342,7 @@ mpg %>%
     geom_point() +
     geom_smooth(method = "lm")
 
+# %% Examples: boxplot, violin, jitter
 mpg %>% 
     ggplot2::ggplot(., ggplot2::aes(x = class, y = hwy)) +
     ggplot2::geom_boxplot()
@@ -357,6 +360,7 @@ mpg %>%
     ggplot2::geom_boxplot() +
     ggplot2::geom_jitter()
 
+# %% Examples: histogram, freqpoly, bar
 mpg %>% 
     ggplot2::ggplot(., ggplot2::aes(x = hwy)) +
     ggplot2::geom_histogram(binwidth = 2)
@@ -397,6 +401,7 @@ mpg %>%
     ggplot2::xlab(NULL) +
     ggplot2::ylab(NULL)
 
+# %% Examples: axis breaks and limits
 ToothGrowth$dose <- as.factor(ToothGrowth$dose)
 head(ToothGrowth)
 p <- ggplot2::ggplot(ToothGrowth, ggplot2::aes(x=dose, y=len)) + ggplot2::geom_point()
@@ -409,10 +414,7 @@ p + ggplot2::scale_y_continuous(breaks=NULL) +
     ggplot2::coord_cartesian(ylim = c(0, 40)) +
     ggplot2::theme_bw()
 
-# =============================================================================
-# Modern ggplot2 (3.4+ / 4.0)
-# =============================================================================
-
+# %% Modern ggplot2 (3.4+ / 4.0)
 # labs(): title, subtitle, caption, axis and legend titles in one place
 mpg |>
     ggplot2::ggplot(ggplot2::aes(x = displ, y = hwy, colour = class)) +
@@ -426,7 +428,7 @@ mpg |>
         caption = "Source: ggplot2::mpg"
     )
 
-# stat_summary(): compute summaries inside the plot
+# %% stat_summary(): compute summaries inside the plot
 # (same plot as the manual mean +/- sd example at the top, without making `ds`)
 df <- data.frame(
     gp = factor(rep(letters[1:3], each = 10)),
@@ -447,7 +449,7 @@ ggplot2::ggplot(df, ggplot2::aes(x = gp, y = y)) +
     ggplot2::stat_summary(fun = mean, geom = "point", colour = "blue", size = 3) +
     ggplot2::stat_summary(fun.data = ggplot2::mean_se, geom = "errorbar", colour = "red", width = 0.4) # mean +/- se
 
-# after_stat(): use computed variables (..count.. / ..density.. / stat() are deprecated)
+# %% after_stat(): use computed variables (..count.. / ..density.. / stat() are deprecated)
 mpg |>
     ggplot2::ggplot(ggplot2::aes(x = hwy)) +
     ggplot2::geom_histogram(ggplot2::aes(y = ggplot2::after_stat(density)), binwidth = 2) +
@@ -458,13 +460,13 @@ mpg |>
     ggplot2::geom_bar(ggplot2::aes(y = ggplot2::after_stat(prop), group = 1)) +
     ggplot2::scale_y_continuous(labels = scales::label_percent())
 
-# geom_bar() counts rows; geom_col() uses y values as they are
+# %% geom_bar() counts rows; geom_col() uses y values as they are
 mpg |>
     dplyr::count(class) |>
     ggplot2::ggplot(ggplot2::aes(x = class, y = n)) +
     ggplot2::geom_col()
 
-# Horizontal plots: swap x and y (coord_flip() is superseded)
+# %% Horizontal plots: swap x and y (coord_flip() is superseded)
 mpg |>
     ggplot2::ggplot(ggplot2::aes(x = hwy, y = class)) +
     ggplot2::geom_boxplot()
@@ -475,18 +477,18 @@ mpg |>
     ggplot2::geom_col() +
     ggplot2::labs(y = NULL)
 
-# horizontal error bars: geom_errorbar(orientation = "y") (geom_errorbarh() is deprecated)
+# %% horizontal error bars: geom_errorbar(orientation = "y") (geom_errorbarh() is deprecated)
 ds |>
     ggplot2::ggplot(ggplot2::aes(y = gp, x = mean, xmin = mean - sd, xmax = mean + sd)) +
     ggplot2::geom_point() +
     ggplot2::geom_errorbar(orientation = "y", width = 0.3)
 
-# linewidth: line thickness (size for lines is deprecated since 3.4.0)
+# %% linewidth: line thickness (size for lines is deprecated since 3.4.0)
 ggplot2::ggplot(economics, ggplot2::aes(x = date, y = unemploy)) +
     ggplot2::geom_line(linewidth = 1) +
     ggplot2::geom_hline(yintercept = 8000, linewidth = 0.5, linetype = "dashed")
 
-# Legend position inside the panel (numeric legend.position is deprecated)
+# %% Legend position inside the panel (numeric legend.position is deprecated)
 mpg |>
     ggplot2::ggplot(ggplot2::aes(x = displ, y = hwy, colour = drv)) +
     ggplot2::geom_point() +
@@ -495,13 +497,13 @@ mpg |>
         legend.position.inside = c(0.9, 0.8)
     )
 
-# Legend at the bottom, title on top
+# %% Legend at the bottom, title on top
 mpg |>
     ggplot2::ggplot(ggplot2::aes(x = displ, y = hwy, colour = class)) +
     ggplot2::geom_point() +
     ggplot2::theme(legend.position = "bottom", legend.title.position = "top")
 
-# Colour scales: viridis (colour-blind friendly), brewer
+# %% Colour scales: viridis (colour-blind friendly), brewer
 mpg |>
     ggplot2::ggplot(ggplot2::aes(x = displ, y = hwy, colour = class)) +
     ggplot2::geom_point() +
@@ -517,14 +519,14 @@ mpg |>
     ggplot2::geom_point() +
     ggplot2::scale_colour_brewer(palette = "Set1")
 
-# Axis transform: `transform` argument (`trans` is deprecated since 3.5.0)
+# %% Axis transform: `transform` argument (`trans` is deprecated since 3.5.0)
 diamonds |>
     ggplot2::ggplot(ggplot2::aes(x = carat, y = price)) +
     ggplot2::geom_point(alpha = 0.1) +
     ggplot2::scale_x_continuous(transform = "log10") +
     ggplot2::scale_y_continuous(transform = "log10", labels = scales::label_dollar())
 
-# Rotate / dodge crowded axis labels
+# %% Rotate / dodge crowded axis labels
 mpg |>
     ggplot2::ggplot(ggplot2::aes(x = manufacturer)) +
     ggplot2::geom_bar() +
@@ -535,7 +537,7 @@ mpg |>
     ggplot2::geom_bar() +
     ggplot2::scale_x_discrete(guide = ggplot2::guide_axis(n.dodge = 2))
 
-# Themes: ink / paper / accent (4.0.0) change the base colours of a whole theme
+# %% Themes: ink / paper / accent (4.0.0) change the base colours of a whole theme
 p <- mpg |>
     ggplot2::ggplot(ggplot2::aes(x = displ, y = hwy)) +
     ggplot2::geom_point() +
@@ -545,7 +547,7 @@ p + ggplot2::theme_classic()
 p + ggplot2::theme_classic(ink = "white", paper = "grey15") # dark mode
 p + ggplot2::theme_minimal(accent = "darkorange") # colour of geom_smooth() line etc.
 
-# set_theme() / get_theme() / update_theme() (4.0.0 names; theme_set(), theme_get(), theme_update() still work)
+# %% set_theme() / get_theme() / update_theme() (4.0.0 names; theme_set(), theme_get(), theme_update() still work)
 old_theme <- ggplot2::set_theme(ggplot2::theme_bw(base_size = 14)) # returns the previous theme
 p
 ggplot2::update_theme(panel.grid.minor = ggplot2::element_blank())

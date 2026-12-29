@@ -1,17 +1,18 @@
 
 # -*- coding: utf-8 -*-
 
+# %% setup
 rm(list = ls())
 
 suppressPackageStartupMessages({
     library(igraph) # igraph 2.x; also re-exports %>%
 })
 
-# empty graph
+# %% empty graph
 g <- igraph::make_empty_graph()
 g
 
-# Undirected graph 10 nodes, 1-2, 1-5 undirected edges
+# %% Undirected graph 10 nodes, 1-2, 1-5 undirected edges
 g <- igraph::make_graph(
     edges = c(1, 2, 1, 5), n = 10, directed = FALSE
 )
@@ -22,14 +23,14 @@ g
 
 summary(g)
 
-# plot
+# %% plot
 g <- igraph::make_graph("Zachary")
 g
 
 igraph::plot.igraph(g)
 plot(g) # same
 
-# add / delete
+# %% add / delete
 g
 
 g <- igraph::add_vertices(g, 3)
@@ -54,6 +55,7 @@ edge_id_to_delete
 g <- igraph::delete_edges(g, edge_id_to_delete)
 g
 
+# %% delete edges by name / id
 g <-
     igraph::make_ring(10) %>%
     igraph::delete_edges("10|1")
@@ -64,7 +66,7 @@ g <- igraph::make_ring(5)
 g <- igraph::delete_edges(g, igraph::get_edge_ids(g, c(1, 5, 4, 5)))
 igraph::plot.igraph(g)
 
-# node / edge attribute
+# %% node / edge attribute
 g <- 
     igraph::make_graph(
         ~ Alice - Boris:Himari:Moshe,
@@ -90,6 +92,7 @@ igraph::vertex_attr(g, "age")
 igraph::edge_attr(g)
 igraph::edge_attr(g, "is_formal")
 
+# %% select vertices / edges
 V(g)[age < 30]$name
 
 E(g)[.from(2)]
@@ -103,12 +106,14 @@ igraph::as_data_frame(g) # undirected 일 경우 한쪽만 나옴
 
 E(g)[3:5 %--% 5:6]
 
+# %% delete attributes
 g <- igraph::delete_vertex_attr(g, "gender")
 V(g)$gender
 
 g <- igraph::delete_edge_attr(g, "is_formal")
 E(g)$is_formal
 
+# %% set attributes with pipe
 g <- igraph::make_graph(
     ~ Alice - Boris:Himari:Moshe,
     Himari - Alice:Nang:Moshe:Samira,
@@ -119,7 +124,7 @@ g <- igraph::make_graph(
     igraph::set_edge_attr("is_formal", value = c(FALSE, FALSE, TRUE, TRUE, TRUE, FALSE, TRUE, FALSE, FALSE))
 summary(g)
 
-# plot
+# %% plot with attributes
 layout <- igraph::layout_nicely(g)
 
 igraph::plot.igraph(g,
@@ -130,30 +135,30 @@ igraph::plot.igraph(g,
     edge.width = ifelse(E(g)$is_formal, 5, 1)
     )
 
-# edges
+# %% edges
 E(g)
 E(g)[1:2]
 E(g)[c(1, 4)]
 
-# graph attribute
+# %% graph attribute
 g$date <- c("2022-02-11")
 igraph::graph_attr(g, "date")
 
-# find index
+# %% find index
 match(c("Ibrahim"), V(g)$name)
 
 igraph::get_edge_ids(g, c("Alice", "Himari"))
 
-# degree
+# %% degree
 igraph::degree(g)
 igraph::degree(g, c(1, 3))
 igraph::degree(g, c("Alice", "Himari"))
 
-# size
+# %% size
 igraph::vcount(g)
 igraph::gsize(g)
 
-# adjacency matrix - graph
+# %% adjacency matrix - graph
 as.matrix(g, "adjacency")
 igraph::as_adjacency_matrix(g)
 
@@ -182,7 +187,7 @@ g2 <-
 E(g2)$weight
 igraph::plot.igraph(g2)
 
-# edge list - graph
+# %% edge list - graph
 # igraph::read_graph(file, format = c("edgelist"))
 # igraph::write_graph(graph, file, format = c("edgelist"))
 
@@ -192,10 +197,7 @@ igraph::as_data_frame(g)
 igraph::as_adj_edge_list(g)
 igraph::as_adj_list(g)
 
-# =============================================================================
-# Common workflow: data.frame -> graph -> analysis
-# =============================================================================
-
+# %% Common workflow: data.frame -> graph -> analysis
 edges_df <- data.frame(
     from = c("A", "A", "B", "C", "D", "E", "F", "F", "G"),
     to = c("B", "C", "C", "D", "E", "F", "G", "H", "H"),
@@ -212,23 +214,23 @@ g
 igraph::as_data_frame(g, what = "edges")
 igraph::as_data_frame(g, what = "vertices")
 
-# connected components
+# %% connected components
 comp <- igraph::components(g)
 comp$no         # number of components
 comp$membership # component of each vertex
 comp$csize
 
-# centrality
+# %% centrality
 igraph::degree(g)
 igraph::strength(g)  # weighted degree (uses E(g)$weight)
 igraph::betweenness(g)
 igraph::closeness(g)
 
-# shortest path
+# %% shortest path
 igraph::distances(g, v = "A", to = "H")
 igraph::shortest_paths(g, from = "A", to = "H")$vpath
 
-# community detection
+# %% community detection
 set.seed(123)
 comm <- igraph::cluster_louvain(g)
 igraph::membership(comm)

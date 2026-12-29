@@ -3,6 +3,7 @@
 
 # ggsignif 0.6.4
 
+# %% setup
 rm(list = ls())
 
 suppressPackageStartupMessages({
@@ -10,6 +11,7 @@ suppressPackageStartupMessages({
     library(ggsignif)
 })
 
+# %% map_signif_level = FALSE (p-value)
 ggplot2::ggplot(mpg, ggplot2::aes(class, hwy)) +
     ggplot2::geom_boxplot() +
     ggsignif::geom_signif(
@@ -21,6 +23,7 @@ ggplot2::ggplot(mpg, ggplot2::aes(class, hwy)) +
         map_signif_level = FALSE
     )
 
+# %% map_signif_level = TRUE (stars)
 ggplot2::ggplot(mpg, ggplot2::aes(class, hwy)) +
     ggplot2::geom_boxplot() +
     ggsignif::geom_signif(
@@ -32,6 +35,7 @@ ggplot2::ggplot(mpg, ggplot2::aes(class, hwy)) +
         map_signif_level = TRUE
     )
 
+# %% map_signif_level = function
 ggplot2::ggplot(mpg, ggplot2::aes(class, hwy)) +
     ggplot2::geom_boxplot() +
     ggsignif::geom_signif(
@@ -43,6 +47,7 @@ ggplot2::ggplot(mpg, ggplot2::aes(class, hwy)) +
         map_signif_level = function(p) sprintf("p = %.2g", p)
     )
 
+# %% manual annotations
 ggplot2::ggplot(mpg, ggplot2::aes(class, hwy)) +
     ggplot2::geom_boxplot() +
     ggsignif::geom_signif(
@@ -50,6 +55,7 @@ ggplot2::ggplot(mpg, ggplot2::aes(class, hwy)) +
         y_position = c(30, 40), xmin = c(4, 1), xmax = c(5, 3)
     )
 
+# %% grouped bar plot
 dat <- data.frame(
     Group = c("S1", "S1", "S2", "S2"),
     Sub = c("A", "B", "A", "B"),

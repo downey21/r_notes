@@ -1,6 +1,7 @@
 
 # -*- coding: utf-8 -*-
 
+# %% setup
 rm(list = ls())
 
 suppressPackageStartupMessages({
@@ -10,16 +11,17 @@ suppressPackageStartupMessages({
     library(gapminder) # gapminder::gapminder dataset
 })
 
+# %% data
 data <-
     gapminder::gapminder %>%
     dplyr::filter(year == 2007) %>%
     dplyr::select(-year)
 
-# Most basic bubble plot
+# %% Most basic bubble plot
 ggplot2::ggplot(data, ggplot2::aes(x = gdpPercap, y = lifeExp, size = pop)) +
     ggplot2::geom_point(alpha = 0.7)
 
-# Most basic bubble plot
+# %% Bubble plot: scale_size
 data %>%
     dplyr::arrange(dplyr::desc(pop)) %>%
     dplyr::mutate(country = factor(country, country)) %>%
@@ -27,6 +29,7 @@ data %>%
     ggplot2::geom_point(alpha = 0.5) +
     ggplot2::scale_size(range = c(0.1, 24), name = "Population (M)")
 
+# %% Bubble plot: scale_radius
 data %>%
     dplyr::arrange(dplyr::desc(pop)) %>%
     dplyr::mutate(country = factor(country, country)) %>%
@@ -34,7 +37,7 @@ data %>%
     ggplot2::geom_point(alpha = 0.5) +
     ggplot2::scale_radius(range = c(1, 24), name = "Population (M)")
 
-# Most basic bubble plot
+# %% Bubble plot: color by continent
 data %>%
     dplyr::arrange(dplyr::desc(pop)) %>%
     dplyr::mutate(country = factor(country, country)) %>%
@@ -42,8 +45,8 @@ data %>%
     ggplot2::geom_point(alpha = 0.5) +
     ggplot2::scale_size(range = c(0.1, 24), name = "Population (M)")
 
+# %% Heatmap with circles
 # https://stackoverflow.com/questions/67746044/r-heatmap-with-circles
-
 set.seed(123)
 
 d <- data.frame(
